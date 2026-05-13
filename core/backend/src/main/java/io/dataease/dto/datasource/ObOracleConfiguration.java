@@ -14,6 +14,10 @@ public class ObOracleConfiguration extends JdbcConfiguration {
     private String driver = "com.oceanbase.jdbc.Driver";
     private String extraParams = "";
 
+    public String getUsername() {
+        return StringUtils.trim(super.getUsername());
+    }
+
     public String getJdbc() {
         String jdbc = "jdbc:oceanbase://HOSTNAME:PORT/DATABASE"
                 .replace("HOSTNAME", StringUtils.trimToEmpty(getHost()))

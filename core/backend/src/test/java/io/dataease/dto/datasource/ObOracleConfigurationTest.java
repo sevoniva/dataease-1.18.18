@@ -57,4 +57,12 @@ public class ObOracleConfigurationTest {
 
         assertEquals("TEST", configuration.getSchema());
     }
+
+    @Test
+    public void getUsernameTrimsCopiedObProxyAccount() {
+        ObOracleConfiguration configuration = new ObOracleConfiguration();
+        configuration.setUsername(" test@obora#obdemo ");
+
+        assertEquals("test@obora#obdemo", configuration.getUsername());
+    }
 }
