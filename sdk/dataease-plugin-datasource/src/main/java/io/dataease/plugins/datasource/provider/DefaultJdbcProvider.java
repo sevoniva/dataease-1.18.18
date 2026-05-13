@@ -476,7 +476,7 @@ public abstract class DefaultJdbcProvider extends Provider {
     private TableDesc getTableDesc(DatasourceRequest datasourceRequest, ResultSet resultSet) throws SQLException {
         TableDesc tableDesc = new TableDesc();
         DatasourceTypes datasourceType = DatasourceTypes.valueOf(datasourceRequest.getDatasource().getType());
-        if (datasourceType == DatasourceTypes.oracle) {
+        if (datasourceType == DatasourceTypes.oracle || datasourceType == DatasourceTypes.obOracle) {
             tableDesc.setRemark(resultSet.getString(3));
         }
         if (datasourceType == DatasourceTypes.mysql) {

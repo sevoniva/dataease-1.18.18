@@ -2,7 +2,7 @@ package io.dataease.provider.query.oracle;
 
 import com.alibaba.fastjson.JSONArray;
 import com.google.gson.Gson;
-import io.dataease.dto.datasource.OracleConfiguration;
+import io.dataease.dto.datasource.ObOracleConfiguration;
 import io.dataease.i18n.Translator;
 import io.dataease.plugins.common.base.domain.ChartViewWithBLOBs;
 import io.dataease.plugins.common.base.domain.DatasetTableField;
@@ -174,7 +174,7 @@ public class OracleQueryProvider extends QueryProvider {
 
     public void setSchema(SQLObj tableObj, Datasource ds) {
         if (ds != null && !tableObj.getTableName().startsWith("(") && !tableObj.getTableName().endsWith(")")) {
-            String schema = new Gson().fromJson(ds.getConfiguration(), JdbcConfiguration.class).getSchema();
+            String schema = getSchema(ds);
             schema = String.format(OracleConstants.KEYWORD_TABLE, schema);
             tableObj.setTableName(schema + "." + tableObj.getTableName());
         }
@@ -309,7 +309,7 @@ public class OracleQueryProvider extends QueryProvider {
 
     @Override
     public String createQueryTableWithLimit(String table, List<DatasetTableField> fields, Integer limit, boolean isGroup, Datasource ds, FilterTreeObj fieldCustomFilter, List<DataSetRowPermissionsTreeDTO> rowPermissionsTree) {
-        String schema = new Gson().fromJson(ds.getConfiguration(), JdbcConfiguration.class).getSchema();
+        String schema = getSchema(ds);
         return String.format("SELECT *  from %s  WHERE rownum <= %s ", schema + "." + String.format(OracleConstants.KEYWORD_TABLE, table), limit.toString());
     }
 
@@ -1060,7 +1060,7 @@ public class OracleQueryProvider extends QueryProvider {
 
     public String getTotalCount(boolean isTable, String sql, Datasource ds) {
         if (isTable) {
-            String schema = new Gson().fromJson(ds.getConfiguration(), OracleConfiguration.class).getSchema();
+            String schema = getSchema(ds);
             schema = String.format(OracleConstants.KEYWORD_TABLE, schema);
             return "SELECT COUNT(*) from " + schema + "." + String.format(OracleConstants.KEYWORD_TABLE, sql);
         } else {
@@ -1322,7 +1322,7 @@ public class OracleQueryProvider extends QueryProvider {
 
     @Override
     public String convertTableToSql(String tableName, Datasource ds) {
-        String schema = new Gson().fromJson(ds.getConfiguration(), JdbcConfiguration.class).getSchema();
+        String schema = getSchema(ds);
         schema = String.format(OracleConstants.KEYWORD_TABLE, schema);
         return createSQLPreview("SELECT * FROM " + schema + "." + String.format(OracleConstants.KEYWORD_TABLE, tableName), null);
     }
@@ -1842,9 +1842,16 @@ public class OracleQueryProvider extends QueryProvider {
 
     @Override
     public String sqlForPreview(String table, Datasource ds) {
-        String schema = new Gson().fromJson(ds.getConfiguration(), JdbcConfiguration.class).getSchema();
+        String schema = getSchema(ds);
         schema = String.format(OracleConstants.KEYWORD_TABLE, schema);
         return "SELECT * FROM " + schema + "." + String.format(OracleConstants.KEYWORD_TABLE, table);
+    }
+
+    private String getSchema(Datasource ds) {
+        if (ds != null && "obOracle".equalsIgnoreCase(ds.getType())) {
+            return new Gson().fromJson(ds.getConfiguration(), ObOracleConfiguration.class).getSchema();
+        }
+        return new Gson().fromJson(ds.getConfiguration(), JdbcConfiguration.class).getSchema();
     }
 
     public List<Dateformat> dateformat() {

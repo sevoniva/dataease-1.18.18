@@ -141,7 +141,7 @@
       <el-form-item
         v-if="form.type !== 'es' && form.type !== 'api'"
         :label="$t('datasource.data_base')"
-        prop="configuration.dataBase"
+        :prop="form.type === 'obOracle' ? '' : 'configuration.dataBase'"
       >
         <el-input
           v-model="form.configuration.dataBase"
@@ -294,12 +294,12 @@
 
       <el-form-item
         v-if="
-          ['oracle', 'sqlServer', 'pg', 'redshift', 'db2'].includes(form.type)
+          ['oracle', 'obOracle', 'sqlServer', 'pg', 'redshift', 'db2'].includes(form.type)
         "
         class="schema-label"
       >
         <template slot="label">
-          <span class="name">{{ $t('datasource.schema') }}<i class="required" /></span>
+          <span class="name">{{ $t('datasource.schema') }}<i v-if="form.type !== 'obOracle'" class="required" /></span>
           <el-button
             type="text"
             icon="el-icon-plus"
@@ -324,7 +324,7 @@
           />
         </el-select>
         <div
-          v-if="configurationSchema"
+          v-if="configurationSchema && form.type !== 'obOracle'"
           class="el-form-item__error"
         >
           {{ $t('datasource.please_choose_schema') }}
@@ -332,7 +332,7 @@
       </el-form-item>
 
       <el-form-item
-        v-if="form.type == 'oracle'"
+        v-if="['oracle', 'obOracle'].includes(form.type)"
         :label="$t('datasource.charset')"
       >
         <el-select
@@ -351,7 +351,7 @@
       </el-form-item>
 
       <el-form-item
-        v-if="form.type == 'oracle'"
+        v-if="['oracle', 'obOracle'].includes(form.type)"
         :label="$t('datasource.targetCharset')"
       >
         <el-select
@@ -1122,7 +1122,7 @@ export default {
   },
   methods: {
     validatorSchema() {
-      this.configurationSchema = !this.form.configuration.schema
+      this.configurationSchema = this.form.type !== 'obOracle' && !this.form.configuration.schema
     },
     getSchema() {
       this.$refs.DsConfig.validate((valid) => {

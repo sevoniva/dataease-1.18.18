@@ -820,9 +820,11 @@ export default {
         customDriver: 'default',
         queryTimeout: 30
       }
-      if (this.form.type === 'oracle') {
+      if (['oracle', 'obOracle'].includes(this.form.type)) {
         this.$set(this.form.configuration, 'charset', 'Default')
         this.$set(this.form.configuration, 'targetCharset', 'Default')
+      }
+      if (this.form.type === 'oracle') {
         this.$set(this.form.configuration, 'connectionType', 'sid')
       }
     },
@@ -932,6 +934,19 @@ export default {
                     this.form.configuration.dataBase &&
                     configuration.port === this.form.configuration.port &&
                     configuration.schema === this.form.configuration.schema
+                  ) {
+                    repeatDsName.push(child.name)
+                    repeat = true
+                  }
+                  break
+                case 'obOracle':
+                  if (
+                    configuration.host === this.form.configuration.host &&
+                    configuration.dataBase ===
+                    this.form.configuration.dataBase &&
+                    configuration.port === this.form.configuration.port &&
+                    configuration.schema === this.form.configuration.schema &&
+                    configuration.username === this.form.configuration.username
                   ) {
                     repeatDsName.push(child.name)
                     repeat = true

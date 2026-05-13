@@ -10,6 +10,55 @@
 
 <hr/>
 
+## Fork 说明
+
+本仓库是基于 [DataEase 官方仓库](https://github.com/dataease/dataease.git) 的 fork 版本，当前代码基线按 DataEase `1.18.18` 维护，并在此基础上进行 OceanBase Oracle 模式数据源适配。
+
+本 fork 保留原项目的版权声明、开源协议与许可证文件。DataEase 原项目版权归 [FIT2CLOUD 飞致云](https://fit2cloud.com/) 及其贡献者所有；本仓库中的修改内容同样遵循原项目的 GNU General Public License version 3 (GPLv3) 协议发布。使用、分发或二次修改本仓库代码时，请继续遵守 [LICENSE](./LICENSE) 中的 GPLv3 条款。
+
+**本 fork 的主要变更：**
+
+-   新增 OceanBase Oracle 模式数据源类型 `obOracle`；
+-   引入 OceanBase Connector/J 驱动 `oceanbase-client-2.4.17.jar`；
+-   支持 OceanBase Oracle 租户的数据源连接、Schema 获取和连通性校验；
+-   支持直连 OBServer 与通过 OBProxy/ODP 访问的用户名格式：
+    -   直连 OBServer：`username@tenant`，常见端口 `2881`；
+    -   OBProxy/ODP：`username@tenant#cluster`，常见端口 `2883`。
+-   数据源创建页增加 OceanBase Oracle 图标与配置入口。
+
+## OceanBase Oracle 适配说明
+
+本 fork 适配的是 OceanBase 数据库 Oracle 模式租户，连接信息与 DataEase 其他 JDBC 数据源保持一致：
+
+-   Driver：`com.oceanbase.jdbc.Driver`；
+-   URL：由页面配置自动生成，格式为 `jdbc:oceanbase://HOST:PORT/DATABASE`；
+-   Host：OceanBase OBServer 或 OBProxy/ODP 地址；
+-   Port：直连 OBServer 常见端口为 `2881`，OBProxy/ODP 常见端口为 `2883`，以实际环境为准；
+-   Database / Schema：可填写目标 Schema；如留空，默认按用户名中的账号部分转为大写作为 Schema，例如 `test@obora#obdemo` 默认 Schema 为 `TEST`；
+-   Username：支持 `username@tenant` 和 `username@tenant#cluster`；
+-   Password：租户用户密码。
+
+当前内置驱动为 OceanBase Connector/J `2.4.17`。DataEase 内部版本校验按 JDBC metadata 返回的 major version `1,2,3,4,5` 放行；本地 OceanBase `4.2.5.7` 在 Oracle 租户下通过该驱动返回 major version `5`。官方兼容范围以 OceanBase Connector/J 文档为准，常见覆盖 OceanBase Database `V1.4.x`、`V2.0.x`、`V2.1.x`、`V2.2.x`、`V3.1.x`、`V3.2.x`、`V4.x.x`，Java 环境要求为 Java 8 及以上。
+
+### 打包说明
+
+DataEase `1.18.18` 使用的部分 Pentaho/Kettle 老依赖在公开 Maven 源中缺少完整 POM，直接用源码打出的 jar 可能缺少运行期依赖。为保证换机器后仍能稳定生成可运行镜像，本 fork 提供 `scripts/repack-official-jar.sh`：先正常编译本地代码，再以官方 `registry.cn-qingdao.aliyuncs.com/dataease/dataease:v1.18.18` 镜像中的 jar 作为依赖基线，覆盖本 fork 编译出的业务类和插件 jar。
+
+推荐流程：
+
+```sh
+# 1. 使用 JDK 11 生成 backend jar
+mvn -pl core/backend -am -DskipTests -Dmaven.test.skip=true -Dmaven.antrun.skip=true package
+
+# 2. 用官方 1.18.18 jar 补齐运行期依赖并覆盖本地改动
+scripts/repack-official-jar.sh 1.18.18
+
+# 3. 构建镜像
+docker build --build-arg IMAGE_TAG=1.18.18 -t dataease-ob-oracle:1.18.18 .
+```
+
+Docker 容器中访问宿主机 OceanBase 时，Host 请使用 `host.docker.internal`；若直接在宿主机 Java 进程中运行 DataEase，则可使用 `127.0.0.1`。
+
 ## 什么是 DataEase？
 
 DataEase 是开源的数据可视化分析工具，帮助用户快速分析数据并洞察业务趋势，从而实现业务的改进与优化。DataEase 支持丰富的数据源连接，能够通过拖拉拽方式快速制作图表，并可以方便的与他人分享。

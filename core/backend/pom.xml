@@ -122,6 +122,11 @@
             <artifactId>commons-lang3</artifactId>
         </dependency>
         <dependency>
+            <groupId>commons-lang</groupId>
+            <artifactId>commons-lang</artifactId>
+            <version>2.6</version>
+        </dependency>
+        <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-collections4</artifactId>
             <version>4.4</version>
@@ -534,8 +539,8 @@
     <repositories>
         <repository>
             <id>pentaho-public</id>
-            <name>Pentaho Public</name>
-            <url>https://repo.orl.eng.hitachivantara.com/artifactory/pnt-mvn/</url>
+            <name>Domestic Maven Public Mirror</name>
+            <url>https://mvn.elitescloud.com/nexus/repository/maven-public/</url>
             <releases>
                 <enabled>true</enabled>
                 <updatePolicy>daily</updatePolicy>

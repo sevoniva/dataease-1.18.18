@@ -1129,7 +1129,7 @@ public class DataSetTableService {
                 PlainSelect selectBody = ((ParenthesedSelect) fromItem).getSelect().getPlainSelect();
                 Select subSelectTmp = (Select) CCJSqlParserUtil.parse(removeVariables(selectBody.toString(), dsType));
                 ((ParenthesedSelect) fromItem).setSelect(subSelectTmp.getSelectBody());
-                if (dsType.equals(DatasourceTypes.oracle.getType())) {
+                if (dsType.equals(DatasourceTypes.oracle.getType()) || dsType.equals(DatasourceTypes.obOracle.getType())) {
                     if (fromItem.getAlias() != null) {
                         fromItem.setAlias(new Alias(fromItem.getAlias().toString(), false));
                     }
@@ -1155,7 +1155,7 @@ public class DataSetTableService {
                     Select subSelectTmp = (Select) CCJSqlParserUtil.parse(removeVariables(selectBody.toString(), dsType));
                     PlainSelect subPlainSelect = ((PlainSelect) subSelectTmp.getSelectBody());
                     ((ParenthesedSelect) rightItem).setSelect(subPlainSelect);
-                    if (dsType.equals(DatasourceTypes.oracle.getType())) {
+                    if (dsType.equals(DatasourceTypes.oracle.getType()) || dsType.equals(DatasourceTypes.obOracle.getType())) {
                         rightItem.setAlias(new Alias(rightItem.getAlias().toString(), false));
                     } else {
                         if (rightItem.getAlias() == null) {
@@ -1710,7 +1710,7 @@ public class DataSetTableService {
             schema = schemaJson.getAsString();
         }
         String joinPrefix = "";
-        if (StringUtils.isNotEmpty(schema) && (StringUtils.equalsIgnoreCase(ds.getType(), DatasourceTypes.db2.getType()) || StringUtils.equalsIgnoreCase(ds.getType(), DatasourceTypes.sqlServer.getType()) || StringUtils.equalsIgnoreCase(ds.getType(), DatasourceTypes.oracle.getType()) || StringUtils.equalsIgnoreCase(ds.getType(), "kingbase") || StringUtils.equalsIgnoreCase(ds.getType(), DatasourceTypes.pg.getType()))) {
+        if (StringUtils.isNotEmpty(schema) && (StringUtils.equalsIgnoreCase(ds.getType(), DatasourceTypes.db2.getType()) || StringUtils.equalsIgnoreCase(ds.getType(), DatasourceTypes.sqlServer.getType()) || StringUtils.equalsIgnoreCase(ds.getType(), DatasourceTypes.oracle.getType()) || StringUtils.equalsIgnoreCase(ds.getType(), DatasourceTypes.obOracle.getType()) || StringUtils.equalsIgnoreCase(ds.getType(), "kingbase") || StringUtils.equalsIgnoreCase(ds.getType(), DatasourceTypes.pg.getType()))) {
             joinPrefix = String.format(keyword, schema) + ".";
         }
 

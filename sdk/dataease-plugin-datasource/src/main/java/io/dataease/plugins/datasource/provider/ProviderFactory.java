@@ -22,7 +22,7 @@ public class ProviderFactory implements ApplicationContextAware {
             final ConfigurableListableBeanFactory beanFactory = ((ConfigurableApplicationContext) context).getBeanFactory();
             if (d.isDatasource()) {
                 DataSourceType dataSourceType = new DataSourceType(d.getType(), d.getName(), false, d.getExtraParams(), d.getCalculationMode(), d.isJdbc());
-                if (dataSourceType.getType().equalsIgnoreCase("oracle")) {
+                if (dataSourceType.getType().equalsIgnoreCase("oracle") || dataSourceType.getType().equalsIgnoreCase("obOracle")) {
                     dataSourceType.setCharset(d.getCharset());
                     dataSourceType.setTargetCharset(d.getTargetCharset());
                 }
@@ -69,6 +69,8 @@ public class ProviderFactory implements ApplicationContextAware {
             case "TiDB":
             case "StarRocks":
                 return context.getBean("dorisQueryProvider", QueryProvider.class);
+            case "obOracle":
+                return context.getBean("oracleQueryProvider", QueryProvider.class);
             default:
                 return SpringContextUtil.getApplicationContext().getBean(type + "QueryProvider", QueryProvider.class);
         }

@@ -131,6 +131,9 @@ public class JdbcProvider extends DefaultJdbcProvider {
             if (datasourceRequest.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.oracle.name())) {
                 OracleConfiguration oracleConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), OracleConfiguration.class);
                 schemaPattern = oracleConfiguration.getSchema();
+            } else if (datasourceRequest.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.obOracle.name())) {
+                ObOracleConfiguration obOracleConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), ObOracleConfiguration.class);
+                schemaPattern = obOracleConfiguration.getSchema();
             }
 
             //获取主键
@@ -306,6 +309,10 @@ public class JdbcProvider extends DefaultJdbcProvider {
     }
 
     private String getDsSchema(DatasourceRequest datasourceRequest) {
+        if (datasourceRequest.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.obOracle.name())) {
+            ObOracleConfiguration obOracleConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), ObOracleConfiguration.class);
+            return obOracleConfiguration.getSchema();
+        }
         JdbcConfiguration jdbcConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), JdbcConfiguration.class);
         return jdbcConfiguration.getSchema();
     }
@@ -350,7 +357,8 @@ public class JdbcProvider extends DefaultJdbcProvider {
     private List<String[]> getDataResult(ResultSet rs, DatasourceRequest datasourceRequest) throws Exception {
         String charset = null;
         String targetCharset = "UTF-8";
-        if (datasourceRequest != null && datasourceRequest.getDatasource().getType().equalsIgnoreCase("oracle")) {
+        if (datasourceRequest != null && (datasourceRequest.getDatasource().getType().equalsIgnoreCase("oracle")
+                || datasourceRequest.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.obOracle.name()))) {
             JdbcConfiguration jdbcConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), JdbcConfiguration.class);
             if (StringUtils.isNotEmpty(jdbcConfiguration.getCharset()) && !jdbcConfiguration.getCharset().equalsIgnoreCase("Default")) {
                 charset = jdbcConfiguration.getCharset();
@@ -535,6 +543,14 @@ public class JdbcProvider extends DefaultJdbcProvider {
                 jdbcurl = oracleConfiguration.getJdbc();
                 props.put("oracle.net.CONNECT_TIMEOUT", "5000");
                 break;
+            case obOracle:
+                ObOracleConfiguration obOracleConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), ObOracleConfiguration.class);
+                username = obOracleConfiguration.getUsername();
+                password = obOracleConfiguration.getPassword();
+                defaultDriver = obOracleConfiguration.getDriver();
+                customDriver = obOracleConfiguration.getCustomDriver();
+                jdbcurl = obOracleConfiguration.getJdbc();
+                break;
             case pg:
                 PgConfiguration pgConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), PgConfiguration.class);
                 username = pgConfiguration.getUsername();
@@ -705,6 +721,13 @@ public class JdbcProvider extends DefaultJdbcProvider {
                 jdbcConfiguration = oracleConfiguration;
                 defaultDriver = oracleConfiguration.getDriver();
                 break;
+            case obOracle:
+                ObOracleConfiguration obOracleConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), ObOracleConfiguration.class);
+                dataSource.setUrl(obOracleConfiguration.getJdbc());
+                dataSource.setValidationQuery("select 1 from dual");
+                jdbcConfiguration = obOracleConfiguration;
+                defaultDriver = obOracleConfiguration.getDriver();
+                break;
             case pg:
                 PgConfiguration pgConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), PgConfiguration.class);
                 dataSource.setDriverClassName(pgConfiguration.getDriver());
@@ -807,6 +830,12 @@ public class JdbcProvider extends DefaultJdbcProvider {
                     throw new Exception(Translator.get("i18n_schema_is_empty"));
                 }
                 return "select table_name, owner, comments from all_tab_comments where owner='" + oracleConfiguration.getSchema() + "' AND table_type = 'TABLE'";
+            case obOracle:
+                ObOracleConfiguration obOracleConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), ObOracleConfiguration.class);
+                if (StringUtils.isEmpty(obOracleConfiguration.getSchema())) {
+                    throw new Exception(Translator.get("i18n_schema_is_empty"));
+                }
+                return "select table_name, owner, comments from all_tab_comments where owner='" + obOracleConfiguration.getSchema() + "' AND table_type = 'TABLE'";
             case pg:
                 PgConfiguration pgConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), PgConfiguration.class);
                 if (StringUtils.isEmpty(pgConfiguration.getSchema())) {
@@ -860,6 +889,12 @@ public class JdbcProvider extends DefaultJdbcProvider {
                     throw new Exception(Translator.get("i18n_schema_is_empty"));
                 }
                 return "select table_name, owner, comments from all_tab_comments where owner='" + oracleConfiguration.getSchema() + "' AND table_type = 'VIEW'";
+            case obOracle:
+                ObOracleConfiguration obOracleConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), ObOracleConfiguration.class);
+                if (StringUtils.isEmpty(obOracleConfiguration.getSchema())) {
+                    throw new Exception(Translator.get("i18n_schema_is_empty"));
+                }
+                return "select table_name, owner, comments from all_tab_comments where owner='" + obOracleConfiguration.getSchema() + "' AND table_type = 'VIEW'";
             case pg:
                 PgConfiguration pgConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), PgConfiguration.class);
                 if (StringUtils.isEmpty(pgConfiguration.getSchema())) {
@@ -891,6 +926,7 @@ public class JdbcProvider extends DefaultJdbcProvider {
         Db2Configuration db2Configuration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), Db2Configuration.class);
         switch (datasourceType) {
             case oracle:
+            case obOracle:
                 return "select * from all_users";
             case sqlServer:
                 return "select name from sys.schemas;";
@@ -958,6 +994,13 @@ public class JdbcProvider extends DefaultJdbcProvider {
             case oracle:
                 OracleConfiguration oracleConfiguration = new Gson().fromJson(datasource.getConfiguration(), OracleConfiguration.class);
                 if (!oracleConfiguration.getDataBase().matches("^[0-9a-zA-Z_]{1,}$") && !oracleConfiguration.getConnectionType().equalsIgnoreCase("serviceName")) {
+                    throw new Exception("Invalid database name");
+                }
+                break;
+            case obOracle:
+                ObOracleConfiguration obOracleConfiguration = new Gson().fromJson(datasource.getConfiguration(), ObOracleConfiguration.class);
+                obOracleConfiguration.getJdbc();
+                if (StringUtils.isNotEmpty(obOracleConfiguration.getDataBase()) && !obOracleConfiguration.getDataBase().matches("^[0-9a-zA-Z_]{1,}$")) {
                     throw new Exception("Invalid database name");
                 }
                 break;
