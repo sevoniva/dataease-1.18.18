@@ -16,18 +16,25 @@
 *.nar
 *.ear
 *.zip
+*.tar
+*.tgz
 *.tar.gz
+*.7z
+*.7z.*
 *.rar
 
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 /.idea/
 target/
+**/target/
 *.iml
 .DS_Store
 node_modules
 /dist
+dist/
 node/
+.tmp-official-image/
 
 # local env files
 .env.demo
@@ -57,6 +64,17 @@ pnpm-debug.log*
 
 ### Spring flatten ###
 .flattened-pom.xml
+**/.flattened-pom.xml
+
+### Local build artifacts ###
+/core/backend/src/main/resources/static/
+/core/backend/src/main/resources/templates/
+/core/frontend/dist/
+/core/mobile/dist/
+/core/mobile/.automator/
+/dataease-*.tar
+/dataease-*.tar.gz
+/dataease-*.7z*
 
 package-lock.json
 /core/core-frontend/
