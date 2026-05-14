@@ -218,6 +218,9 @@ public class JdbcProvider extends DefaultJdbcProvider {
 
             }
             resultSet.close();
+            if (datasourceRequest.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.obOracle.name())) {
+                applyOracleColumnComments(list, getOracleColumnComments(connection, schemaPattern, requestTableName));
+            }
         } catch (SQLException e) {
             DataEaseException.throwException(e);
         } catch (Exception e) {
@@ -230,6 +233,40 @@ public class JdbcProvider extends DefaultJdbcProvider {
 
         }
         return list;
+    }
+
+    static void applyOracleColumnComments(List<TableField> fields, Map<String, String> columnComments) {
+        if (CollectionUtils.isEmpty(fields) || columnComments == null || columnComments.isEmpty()) {
+            return;
+        }
+        for (TableField field : fields) {
+            String comments = columnComments.get(normalizeOracleColumnName(field.getFieldName()));
+            if (StringUtils.isNotBlank(comments)) {
+                field.setRemarks(comments.trim());
+            }
+        }
+    }
+
+    private Map<String, String> getOracleColumnComments(Connection connection, String schema, String table) throws SQLException {
+        Map<String, String> comments = new HashMap<>();
+        if (StringUtils.isBlank(schema) || StringUtils.isBlank(table)) {
+            return comments;
+        }
+        String sql = "select column_name, comments from all_col_comments where owner = ? and table_name = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, schema.trim());
+            statement.setString(2, table.trim());
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    comments.put(normalizeOracleColumnName(resultSet.getString("column_name")), resultSet.getString("comments"));
+                }
+            }
+        }
+        return comments;
+    }
+
+    private static String normalizeOracleColumnName(String columnName) {
+        return StringUtils.trimToEmpty(columnName).toUpperCase(Locale.ROOT);
     }
 
     private TableField getTableFiled(ResultSet resultSet, DatasourceRequest datasourceRequest, Set<String> primaryKeySet) throws SQLException {

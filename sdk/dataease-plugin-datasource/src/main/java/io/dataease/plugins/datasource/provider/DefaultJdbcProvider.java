@@ -12,6 +12,7 @@ import io.dataease.plugins.common.dto.datasource.TableField;
 import io.dataease.plugins.common.exception.DataEaseException;
 import io.dataease.plugins.common.request.datasource.DatasourceRequest;
 import io.dataease.plugins.datasource.entity.JdbcConfiguration;
+import io.dataease.plugins.datasource.entity.ObOracleConfiguration;
 import io.dataease.plugins.datasource.entity.Status;
 import org.apache.commons.lang3.StringUtils;
 
@@ -282,7 +283,12 @@ public abstract class DefaultJdbcProvider extends Provider {
         try (Connection connection = getConnectionFromPool(datasourceRequest)) {
 
             DatabaseMetaData databaseMetaData = connection.getMetaData();
-            ResultSet resultSet = databaseMetaData.getColumns(null, "%", datasourceRequest.getTable(), "%");
+            String schemaPattern = "%";
+            if (datasourceRequest.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.obOracle.name())) {
+                ObOracleConfiguration obOracleConfiguration = new Gson().fromJson(datasourceRequest.getDatasource().getConfiguration(), ObOracleConfiguration.class);
+                schemaPattern = obOracleConfiguration.getSchema();
+            }
+            ResultSet resultSet = databaseMetaData.getColumns(null, schemaPattern, datasourceRequest.getTable(), "%");
             while (resultSet.next()) {
                 String tableName = resultSet.getString("TABLE_NAME");
                 String database;
@@ -304,6 +310,9 @@ public abstract class DefaultJdbcProvider extends Provider {
                 }
             }
             resultSet.close();
+            if (datasourceRequest.getDatasource().getType().equalsIgnoreCase(DatasourceTypes.obOracle.name())) {
+                applyOracleColumnComments(list, getOracleColumnComments(connection, schemaPattern, datasourceRequest.getTable()));
+            }
         } catch (SQLException e) {
             DataEaseException.throwException(e);
         } catch (Exception e) {
@@ -316,6 +325,40 @@ public abstract class DefaultJdbcProvider extends Provider {
 
         }
         return list;
+    }
+
+    static void applyOracleColumnComments(List<TableField> fields, Map<String, String> columnComments) {
+        if (fields == null || fields.isEmpty() || columnComments == null || columnComments.isEmpty()) {
+            return;
+        }
+        for (TableField field : fields) {
+            String comments = columnComments.get(normalizeOracleColumnName(field.getFieldName()));
+            if (StringUtils.isNotBlank(comments)) {
+                field.setRemarks(comments.trim());
+            }
+        }
+    }
+
+    private Map<String, String> getOracleColumnComments(Connection connection, String schema, String table) throws SQLException {
+        Map<String, String> comments = new HashMap<>();
+        if (StringUtils.isBlank(schema) || StringUtils.isBlank(table)) {
+            return comments;
+        }
+        String sql = "select column_name, comments from all_col_comments where owner = ? and table_name = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, schema.trim());
+            statement.setString(2, table.trim());
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    comments.put(normalizeOracleColumnName(resultSet.getString("column_name")), resultSet.getString("comments"));
+                }
+            }
+        }
+        return comments;
+    }
+
+    private static String normalizeOracleColumnName(String columnName) {
+        return StringUtils.trimToEmpty(columnName).toUpperCase(Locale.ROOT);
     }
 
     @Override
