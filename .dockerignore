@@ -1,0 +1,7 @@
+.git
+.DS_Store
+dist
+*.tar
+*.tar.gz
+**/node_modules
+**/.DS_Store
